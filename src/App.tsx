@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Hammer, MapPin, LogOut, Loader2, ShieldAlert } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { HomePage } from "@/components/HomePage";
@@ -22,10 +22,31 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminChecked, setAdminChecked] = useState(false);
   const [reviewToken, setReviewToken] = useState<string | null>(null);
+  const [recoveringPassword, setRecoveringPassword] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const recoveryErrorRef = useRef(false);
 
   useEffect(() => {
     const checkHash = () => {
       const hash = window.location.hash;
+      const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+      if (hashParams.get("error_code") === "otp_expired") {
+        recoveryErrorRef.current = true;
+        setRecoveryError("Il link di recupero è scaduto o è già stato utilizzato. Inserisci la tua email e richiedi un nuovo link.");
+        setRecoveringPassword(false);
+        setPage("login");
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+        return;
+      }
+      const isRecoveryHash =
+        hashParams.get("type") === "recovery" ||
+        hashParams.has("access_token");
+      if (isRecoveryHash) {
+        setRecoveryError(null);
+        setRecoveringPassword(true);
+        setPage("login");
+        return;
+      }
       const match = hash.match(/^#recensione=(.+)$/);
       if (match) {
         setReviewToken(match[1]);
@@ -38,11 +59,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Se c'è un token recensione nell'hash, salta del tutto il check session
     const hash = window.location.hash;
     if (hash.match(/^#recensione=(.+)$/)) {
       setCheckingSession(false);
       return;
+    }
+    if (recoveryErrorRef.current) {
+      setCheckingSession(false);
+      return;
+    }
+    const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+    const isRecoveryHash =
+      hashParams.get("type") === "recovery" ||
+      hashParams.has("access_token");
+    if (isRecoveryHash) {
+      setRecoveryError(null);
+      setRecoveringPassword(true);
+      setPage("login");
     }
     supabase.auth.getSession().then(({ data }) => {
       if (data.session?.user) {
@@ -50,11 +83,15 @@ export default function App() {
           userId: data.session.user.id,
           email: data.session.user.email ?? "",
         });
-        setPage("profilo");
+        if (!isRecoveryHash) setPage("profilo");
       }
       setCheckingSession(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setRecoveringPassword(true);
+        setPage("login");
+      }
       if (s?.user) {
         setSession({
           userId: s.user.id,
@@ -63,7 +100,7 @@ export default function App() {
       } else {
         setSession(null);
         setIsAdmin(false);
-        setPage("home");
+        if (!recoveryErrorRef.current) setPage("home");
       }
     });
     return () => sub.subscription.unsubscribe();
@@ -137,14 +174,6 @@ export default function App() {
             </nav>
           </div>
           <div className="flex items-center gap-3">
-            <a
-              href="https://fabfanti.systeme.io/03cb2609"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 sm:block"
-            >
-              Diventa un Tuttofare
-            </a>
             {session && isAdmin && (
               <button
                 onClick={() => setPage("admin")}
@@ -206,7 +235,15 @@ export default function App() {
         ) : page === "dettaglio" && dettaglio ? (
           <DetailPage profilo={dettaglio} onBack={() => { setDettaglio(null); setPage("home"); }} />
         ) : page === "login" ? (
-          <LoginPage onSuccess={() => setPage("profilo")} />
+          <LoginPage
+            recoveryMode={recoveringPassword}
+            initialError={recoveryError}
+            onSuccess={() => {
+              setRecoveringPassword(false);
+              setRecoveryError(null);
+              setPage("profilo");
+            }}
+          />
         ) : page === "admin" ? (
           session && isAdmin ? (
             <AdminDashboard onVaiProfilo={() => setPage("profilo")} />

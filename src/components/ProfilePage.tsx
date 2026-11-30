@@ -11,6 +11,8 @@ import {
   Copy,
   Star,
   Inbox,
+  KeyRound,
+  CreditCard,
 } from "lucide-react";
 import {
   supabase,
@@ -21,6 +23,7 @@ import {
 import { PhotoCropModal } from "@/components/PhotoCropModal";
 
 const RIATTIVA_URL = "https://fabfanti.systeme.io/31b4ebe8";
+const PORTALE_DISDETTA_URL = "https://fabfanti.systeme.io/it/login";
 
 function Avatar({
   url,
@@ -73,6 +76,12 @@ export function ProfilePage({
   const [richiesteLoading, setRichiesteLoading] = useState(true);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [nuovaPassword, setNuovaPassword] = useState("");
+  const [confermaPassword, setConfermaPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [showDisdetta, setShowDisdetta] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,6 +203,30 @@ export function ProfilePage({
       setSaving(false);
       if (uErr) setSaveError("Foto caricata ma non salvata nel profilo. Riprova a salvare.");
     }
+  };
+
+  const cambiaPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordMessage(null);
+    setPasswordError(null);
+    if (nuovaPassword.length < 6) {
+      setPasswordError("La nuova password deve contenere almeno 6 caratteri.");
+      return;
+    }
+    if (nuovaPassword !== confermaPassword) {
+      setPasswordError("Le password non coincidono.");
+      return;
+    }
+    setPasswordSaving(true);
+    const { error } = await supabase.auth.updateUser({ password: nuovaPassword });
+    setPasswordSaving(false);
+    if (error) {
+      setPasswordError("Non è stato possibile aggiornare la password. Riprova.");
+      return;
+    }
+    setNuovaPassword("");
+    setConfermaPassword("");
+    setPasswordMessage("Password aggiornata con successo.");
   };
 
   const salva = async (e: React.FormEvent) => {
@@ -529,7 +562,81 @@ export function ProfilePage({
             </ul>
           )}
         </div>
+
+        <form onSubmit={cambiaPassword} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-teal-700" />
+            <h2 className="text-lg font-semibold text-slate-900">Cambia password</h2>
+          </div>
+          <div>
+            <label htmlFor="nuova-password" className={labelCls}>Nuova password</label>
+            <input
+              id="nuova-password"
+              type="password"
+              required
+              minLength={6}
+              value={nuovaPassword}
+              onChange={(e) => setNuovaPassword(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label htmlFor="conferma-password" className={labelCls}>Conferma nuova password</label>
+            <input
+              id="conferma-password"
+              type="password"
+              required
+              minLength={6}
+              value={confermaPassword}
+              onChange={(e) => setConfermaPassword(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          {passwordError && <p className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{passwordError}</p>}
+          {passwordMessage && <p className="rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">{passwordMessage}</p>}
+          <button type="submit" disabled={passwordSaving} className="flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50">
+            {passwordSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {passwordSaving ? "Salvataggio..." : "Aggiorna password"}
+          </button>
+        </form>
+
+        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <div className="flex items-start gap-3">
+            <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
+            <div className="flex-1">
+              <h2 className="text-lg font-semibold text-slate-900">Gestione Abbonamento</h2>
+              <p className="mt-1 text-sm text-slate-500">Gestisci il rinnovo del tuo abbonamento dal portale clienti.</p>
+              <button
+                type="button"
+                onClick={() => setShowDisdetta(true)}
+                className="mt-4 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                Disdici abbonamento
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {showDisdetta && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 className="text-lg font-semibold text-slate-900">Disdici abbonamento</h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              Sei sicuro di voler disdire l'abbonamento? Accedendo al portale clienti potrai annullare il rinnovo in autonomia; al termine del periodo già pagato il tuo profilo verrà sospeso automaticamente.
+            </p>
+            <a
+              href={PORTALE_DISDETTA_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setShowDisdetta(false)}
+              className="mt-6 flex w-full items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+            >
+              Vai al portale di disdetta
+            </a>
+          </div>
+        </div>
+      )}
 
       {pendingFile && (
         <PhotoCropModal
