@@ -257,32 +257,16 @@ export default function App() {
         )}
       </main>
 
-    <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} TrovaTuttofare. Tutti i diritti riservati.</p>
           <p className="flex items-center gap-1.5">
             <MapPin className="h-4 w-4 text-teal-700" /> Il tuo tuttofare a portata di click in tutta Italia
           </p>
-          <div className="flex flex-wrap items-center gap-4">
-            <a
-              href="https://www.iubenda.com/privacy-policy/89521378"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-slate-700"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href="https://www.iubenda.com/privacy-policy/895213/8/cookie-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-slate-700"
-            >
-              Cookie Policy
-            </a>
-          </div>
         </div>
       </footer>
-</div>
-);
+
+      {contatto && <ContactModal profilo={contatto} onClose={() => setContatto(null)} />}
+    </div>
+  );
 }

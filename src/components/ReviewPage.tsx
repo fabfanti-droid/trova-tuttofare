@@ -15,21 +15,21 @@ export function ReviewPage({ token }: { token: string }) {
 
   useEffect(() => {
     (async () => {
-      // Verifica che il token sia valido trovando la richiesta associata
-      const { data, error } = await supabase
-        .from("richieste_contatto")
-        .select("nome_tuttofare, risposta_inviata, token_recensione")
-        .eq("token_recensione", token)
-        .maybeSingle();
+      const { data, error } = await supabase.rpc("verifica_token_recensione", {
+        p_token: token,
+      });
+      const result = data as {
+        valid?: boolean;
+        nome_tuttofare?: string;
+        error?: string;
+      } | null;
 
-      if (error || !data) {
+      if (error || !result?.valid) {
         setTokenValido(false);
-      } else if (!data.risposta_inviata) {
-        setTokenValido(false);
-        setError("Il tuttofare non ha ancora risposto alla tua richiesta.");
+        setError(result?.error ?? "Il link non è valido o è già stato utilizzato.");
       } else {
         setTokenValido(true);
-        setNomeTuttofare(data.nome_tuttofare ?? "il tuttofare");
+        setNomeTuttofare(result.nome_tuttofare ?? "il tuttofare");
       }
       setVerifying(false);
     })();
