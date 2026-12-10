@@ -353,6 +353,14 @@ export function DetailPage({
                       {sending && <Loader2 className="h-4 w-4 animate-spin" />}
                       {sending ? "Invio in corso..." : "Invia richiesta"}
                     </button>
+                    <div className="space-y-2 text-xs leading-relaxed text-slate-500">
+                      <p>
+                        Inviando la richiesta, nome, email, telefono (se lo inserisci) e descrizione del lavoro vengono inviati al tuttofare che hai scelto, che li userà per risponderti. Leggi l'informativa sulla privacy.
+                      </p>
+                      <p>
+                        Trovatuttofare è solo una vetrina: non è parte degli accordi tra te e il tuttofare, non prende percentuali sui lavori e, nei limiti consentiti dalla legge, non risponde dell'operato dei tuttofare iscritti. Gli accordi e la responsabilità del lavoro eseguito sono a carico del tuttofare che scegli, e per problemi sul lavoro puoi rivolgerti direttamente a lui. Per segnalare un problema sul sito o su una scheda scrivi a info@iltuttofarefabrizio.it.
+                      </p>
+                    </div>
                   </form>
                 </>
               )}
