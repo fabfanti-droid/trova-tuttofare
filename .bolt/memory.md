@@ -16,8 +16,8 @@
 - Header: logo/title left, two CTAs right ("Diventa un Tuttofare", "Area Tuttofare").
 - Hero with search bar (service/keyword input + city dropdown populated dynamically, includes "Tutte le città").
 - Professional cards grid: avatar with elegant fallback, name, city with location icon, colored service badges, description, "Contatta [nome]" button. Email never shown publicly.
-- Contact: modal popup with client fields; green success confirmation; auto-close on success.
-- Privacy disclaimer in small-but-legible text under "Invia richiesta" in both the quick contact modal and the profile detail page. Current copy (2 paragraphs, user-supplied): which data is sent (nome, email, telefono se inserito, descrizione lavoro), link to [informativa sulla privacy]; vetrina-only role, no fees, not liable for handymen's work; liability rests with the chosen tuttofare; problem reports go to **info@iltuttofarefabrizio.it**.
+- Contact: modal popup with client fields; green success confirmation; auto-close on success. Contact form fields: nome, email, messaggio — **no phone field** (removed per user request; phone is not collected anywhere in client contact flows).
+- Privacy disclaimer under "Invia richiesta" in both the quick contact modal and profile detail page. Current copy states collected data as nome, email, descrizione lavoro; link to [informativa sulla privacy]; vetrina-only role, no fees, not liable for handymen's work; liability rests with the chosen tuttofare; problem reports go to **info@iltuttofarefabrizio.it**.
 - Auth area: minimal login screen (email/password + "Password dimenticata?"); post-login shows only "Il Mio Profilo" — no other navigation except home/logout.
 - Profile form: live photo preview, clean field layout, success save alert; red warning banner when `stato` ≠ "Attivo" with form disabled.
 - Icons from lucide-react; `@/` path alias for imports.
@@ -26,8 +26,8 @@
 
 - Supabase client (`@supabase/supabase-js`); DB table `profili_tuttofare` — id (uuid), email, nome, citta, servizi, descrizione, foto_url, stato.
 - Public listing filters `stato = 'Attivo'` AND `nome` not empty.
-- Contact webhook: POST JSON to `https://hook.eu1.make.com/1rm8txdh64dhfb6u3uxy55rw95xomse4` with nome_tuttofare, email_tuttofare, nome_cliente, email_cliente, telefono_cliente, messaggio.
-- Privacy disclaimer updated to user-supplied copy on all contact points; privacy link currently inserted as plain text (no URL provided); site name in disclaimer copy rendered as "Trovatuttofare" per user text.
+- Contact webhook: POST JSON to `https://hook.eu1.make.com/1rm8txdh64dhfb6u3uxy55rw95xomse4` with nome_tuttofare, email_tuttofare, nome_cliente, email_cliente, messaggio. **telefono_cliente removed** from payload and forms (both quick modal and detail page) — phone no longer collected.
+- Privacy disclaimer updated accordingly: only nome, email, descrizione lavoro declared as collected; privacy link currently plain text (no URL provided); site name rendered as "Trovatuttofare" per user text.
 - Auth: `signInWithPassword`; password reset via `resetPasswordForEmail`; no public signup UI.
 - Profile edit scope: only nome, citta, servizi, descrizione, foto_url; email/stato not user-editable; editability gated by `stato === 'Attivo'`.
 
