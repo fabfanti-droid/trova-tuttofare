@@ -13,6 +13,7 @@ export function ContactModal({
 }) {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [telefono, setTelefono] = useState("");
   const [messaggio, setMessaggio] = useState("");
   const [sending, setSending] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -30,6 +31,7 @@ export function ContactModal({
       email_tuttofare: profilo.email,
       nome_cliente: nome.trim(),
       email_cliente: email.trim(),
+      telefono_cliente: telefono.trim(),
       messaggio: messaggio.trim(),
     };
     try {
@@ -46,6 +48,7 @@ export function ContactModal({
         email_tuttofare: profilo.email,
         nome_cliente: nome.trim(),
         email_cliente: email.trim(),
+        telefono_cliente: telefono.trim(),
         messaggio: messaggio.trim(),
       });
       setSuccess(true);
@@ -110,6 +113,19 @@ export function ContactModal({
                 />
               </div>
               <div>
+                <label htmlFor="c-tel" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Telefono del cliente *
+                </label>
+                <input
+                  id="c-tel"
+                  type="tel"
+                  required
+                  value={telefono}
+                  onChange={(e) => setTelefono(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                />
+              </div>
+              <div>
                 <label htmlFor="c-msg" className="mb-1.5 block text-sm font-medium text-slate-700">
                   Descrizione del lavoro richiesto *
                 </label>
@@ -137,7 +153,7 @@ export function ContactModal({
               </button>
               <div className="space-y-2 text-xs leading-relaxed text-slate-500">
                 <p>
-                  Inviando la richiesta, nome, email e descrizione del lavoro vengono inviati al tuttofare che hai scelto, che li userà per risponderti. Leggi l'informativa sulla privacy.
+                  Inviando la richiesta, nome, email, telefono e descrizione del lavoro vengono inviati al tuttofare che hai scelto, che li userà per risponderti. Leggi l'informativa sulla privacy.
                 </p>
                 <p>
                   Trovatuttofare è solo una vetrina: non è parte degli accordi tra te e il tuttofare, non prende percentuali sui lavori e, nei limiti consentiti dalla legge, non risponde dell'operato dei tuttofare iscritti. Gli accordi e la responsabilità del lavoro eseguito sono a carico del tuttofare che scegli, e per problemi sul lavoro puoi rivolgerti direttamente a lui. Per segnalare un problema sul sito o su una scheda scrivi a info@iltuttofarefabrizio.it.

@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   MapPin,
-  Star,
   Loader2,
   AlertCircle,
   CheckCircle2,
   Wrench,
   Mail,
 } from "lucide-react";
-import { supabase, type ProfiloTuttofare, type Recensione } from "@/lib/supabase";
+import { supabase, type ProfiloTuttofare } from "@/lib/supabase";
 
 const WEBHOOK_URL = import.meta.env.VITE_MAKE_WEBHOOK_URL;
 
@@ -36,33 +35,15 @@ export function DetailPage({
   onBack: () => void;
 }) {
   const [imgError, setImgError] = useState(false);
-  const [recensioni, setRecensioni] = useState<Recensione[]>([]);
-  const [loadingRev, setLoadingRev] = useState(true);
 
   // contact form state
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [telefono, setTelefono] = useState("");
   const [messaggio, setMessaggio] = useState("");
   const [sending, setSending] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("recensioni")
-        .select("*")
-        .eq("tuttofare_id", profilo.id)
-        .order("created_at", { ascending: false });
-      if (data) setRecensioni(data as Recensione[]);
-      setLoadingRev(false);
-    })();
-  }, [profilo.id]);
-
-  const mediaVoto =
-    recensioni.length > 0
-      ? recensioni.reduce((s, r) => s + r.voto, 0) / recensioni.length
-      : 0;
 
   const servizi = (profilo.servizi ?? "")
     .split(",")
@@ -71,7 +52,7 @@ export function DetailPage({
 
   const iniziale = profilo.nome?.trim()?.[0]?.toUpperCase() ?? "?";
 
-  const valid = nome.trim() && email.trim() && messaggio.trim();
+  const valid = nome.trim() && email.trim() && telefono.trim() && messaggio.trim();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +64,7 @@ export function DetailPage({
       email_tuttofare: profilo.email,
       nome_cliente: nome.trim(),
       email_cliente: email.trim(),
+      telefono_cliente: telefono.trim(),
       messaggio: messaggio.trim(),
     };
     try {
@@ -98,6 +80,7 @@ export function DetailPage({
         email_tuttofare: profilo.email,
         nome_cliente: nome.trim(),
         email_cliente: email.trim(),
+        telefono_cliente: telefono.trim(),
         messaggio: messaggio.trim(),
       });
       setSuccess(true);
@@ -149,28 +132,6 @@ export function DetailPage({
                 </p>
               )}
             </div>
-            {recensioni.length > 0 && (
-              <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2 ring-1 ring-amber-100">
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                      key={n}
-                      className={`h-4 w-4 ${
-                        n <= Math.round(mediaVoto)
-                          ? "fill-amber-400 text-amber-400"
-                          : "fill-slate-200 text-slate-200"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-sm font-semibold text-slate-700">
-                  {mediaVoto.toFixed(1)}
-                </span>
-                <span className="text-sm text-slate-400">
-                  ({recensioni.length} {recensioni.length === 1 ? "recensione" : "recensioni"})
-                </span>
-              </div>
-            )}
           </div>
 
           {servizi.length > 0 && (
@@ -188,7 +149,7 @@ export function DetailPage({
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
-          {/* Left: description + reviews */}
+          {/* Left: description */}
           <div className="space-y-6 lg:col-span-3">
             {profilo.descrizione && (
               <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
@@ -201,60 +162,6 @@ export function DetailPage({
                 </p>
               </div>
             )}
-
-            <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <Star className="h-5 w-5 text-amber-400" />
-                Recensioni
-              </h2>
-
-              {loadingRev ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-teal-700" />
-                </div>
-              ) : recensioni.length === 0 ? (
-                <div className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-400">
-                  Nessuna recensione per ora.
-                </div>
-              ) : (
-                <div className="mt-4 space-y-4">
-                  {recensioni.map((r) => (
-                    <div
-                      key={r.id}
-                      className="rounded-xl border border-slate-200 p-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="font-medium text-slate-900">{r.nome_cliente}</p>
-                        <div className="flex items-center gap-0.5">
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <Star
-                              key={n}
-                              className={`h-3.5 w-3.5 ${
-                                n <= r.voto
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "fill-slate-200 text-slate-200"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      {r.testo && (
-                        <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                          {r.testo}
-                        </p>
-                      )}
-                      <p className="mt-2 text-xs text-slate-400">
-                        {new Date(r.created_at).toLocaleDateString("it-IT", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
           {/* Right: contact form */}
@@ -308,6 +215,19 @@ export function DetailPage({
                       </div>
                     </div>
                     <div>
+                      <label htmlFor="d-tel" className="mb-1.5 block text-sm font-medium text-slate-700">
+                        Telefono *
+                      </label>
+                      <input
+                        id="d-tel"
+                        type="tel"
+                        required
+                        value={telefono}
+                        onChange={(e) => setTelefono(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                      />
+                    </div>
+                    <div>
                       <label htmlFor="d-msg" className="mb-1.5 block text-sm font-medium text-slate-700">
                         Descrizione del lavoro *
                       </label>
@@ -336,7 +256,7 @@ export function DetailPage({
                     </button>
                     <div className="space-y-2 text-xs leading-relaxed text-slate-500">
                       <p>
-                        Inviando la richiesta, nome, email e descrizione del lavoro vengono inviati al tuttofare che hai scelto, che li userà per risponderti. Leggi l'informativa sulla privacy.
+                        Inviando la richiesta, nome, email, telefono e descrizione del lavoro vengono inviati al tuttofare che hai scelto, che li userà per risponderti. Leggi l'informativa sulla privacy.
                       </p>
                       <p>
                         Trovatuttofare è solo una vetrina: non è parte degli accordi tra te e il tuttofare, non prende percentuali sui lavori e, nei limiti consentiti dalla legge, non risponde dell'operato dei tuttofare iscritti. Gli accordi e la responsabilità del lavoro eseguito sono a carico del tuttofare che scegli, e per problemi sul lavoro puoi rivolgerti direttamente a lui. Per segnalare un problema sul sito o su una scheda scrivi a info@iltuttofarefabrizio.it.

@@ -7,11 +7,10 @@ import { LoginPage } from "@/components/LoginPage";
 import { ProfilePage } from "@/components/ProfilePage";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { ContactModal } from "@/components/ContactModal";
-import { ReviewPage } from "@/components/ReviewPage";
 import { DetailPage } from "@/components/DetailPage";
 import type { ProfiloTuttofare } from "@/lib/supabase";
 
-type Page = "home" | "regioni" | "login" | "profilo" | "admin" | "recensione" | "dettaglio";
+type Page = "home" | "regioni" | "login" | "profilo" | "admin" | "dettaglio";
 
 export default function App() {
   const [page, setPage] = useState<Page>("home");
@@ -21,7 +20,6 @@ export default function App() {
   const [dettaglio, setDettaglio] = useState<ProfiloTuttofare | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminChecked, setAdminChecked] = useState(false);
-  const [reviewToken, setReviewToken] = useState<string | null>(null);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const recoveryErrorRef = useRef(false);
@@ -47,11 +45,6 @@ export default function App() {
         setPage("login");
         return;
       }
-      const match = hash.match(/^#recensione=(.+)$/);
-      if (match) {
-        setReviewToken(match[1]);
-        setPage("recensione");
-      }
     };
     checkHash();
     window.addEventListener("hashchange", checkHash);
@@ -59,15 +52,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const hash = window.location.hash;
-    if (hash.match(/^#recensione=(.+)$/)) {
-      setCheckingSession(false);
-      return;
-    }
     if (recoveryErrorRef.current) {
       setCheckingSession(false);
       return;
     }
+    const hash = window.location.hash;
     const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
     const isRecoveryHash =
       hashParams.get("type") === "recovery" ||
@@ -222,9 +211,7 @@ export default function App() {
       </header>
 
       <main>
-        {page === "recensione" && reviewToken ? (
-          <ReviewPage token={reviewToken} />
-        ) : checkingSession ? (
+        {checkingSession ? (
           <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-teal-700" />
           </div>

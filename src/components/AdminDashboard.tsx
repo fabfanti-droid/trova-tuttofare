@@ -12,17 +12,14 @@ import {
   BarChart3,
   Trophy,
   UserCog,
-  Star,
   MapPin,
   CheckCircle2,
   Clock,
-  Trash2,
 } from "lucide-react";
 import {
   supabase,
   type RichiestaContatto,
   type ProfiloTuttofare,
-  type Recensione,
 } from "@/lib/supabase";
 import { cittaToRegione } from "@/lib/regioni";
 
@@ -204,202 +201,6 @@ function MeseChart({ stats }: { stats: TuttofareStats[] }) {
           Nessuna richiesta registrata per l'anno {annoSelezionato}.
         </p>
       )}
-    </div>
-  );
-}
-
-function StarRow({ voto, size = "h-4 w-4" }: { voto: number; size?: string }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star
-          key={n}
-          className={`${size} ${
-            n <= Math.round(voto)
-              ? "fill-amber-400 text-amber-400"
-              : "fill-slate-200 text-slate-200"
-          }`}
-        />
-      ))}
-    </div>
-  );
-}
-
-function RecensioniTab({
-  stats,
-  recensioni,
-  onDelete,
-}: {
-  stats: TuttofareStats[];
-  recensioni: Recensione[];
-  onDelete: (recensione: Recensione) => void;
-}) {
-  const [ordinamento, setOrdinamento] = useState<"recensioni" | "alfabetico">("recensioni");
-
-  const recPerTuttofare = useMemo(() => {
-    const map = new Map<string, Recensione[]>();
-    for (const r of recensioni) {
-      const key = r.tuttofare_id ?? "";
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(r);
-    }
-    return map;
-  }, [recensioni]);
-
-  const mediaGenerale =
-    recensioni.length > 0
-      ? recensioni.reduce((s, r) => s + r.voto, 0) / recensioni.length
-      : 0;
-
-  const risposteSenzaRecensione = stats.reduce((acc, s) => {
-    const risposte = s.richieste.filter((r) => r.risposta_inviata).length;
-    const rec = recPerTuttofare.get(s.profilo.id)?.length ?? 0;
-    return acc + Math.max(0, risposte - rec);
-  }, 0);
-
-  return (
-    <div className="space-y-6">
-      {/* Sintesi recensioni */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">
-              <Star className="h-5 w-5 text-amber-500" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">{recensioni.length}</p>
-              <p className="text-sm text-slate-500">Recensioni totali</p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">
-              <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">
-                {mediaGenerale.toFixed(1)}
-              </p>
-              <p className="text-sm text-slate-500">Media generale</p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100">
-              <Clock className="h-5 w-5 text-orange-600" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">{risposteSenzaRecensione}</p>
-              <p className="text-sm text-slate-500">Risposte senza recensione</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recensioni per tuttofare */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-500">Ordina per:</span>
-          <button
-            onClick={() => setOrdinamento("recensioni")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              ordinamento === "recensioni"
-                ? "bg-teal-700 text-white"
-                : "bg-white text-slate-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
-            }`}
-          >
-            Numero recensioni
-          </button>
-          <button
-            onClick={() => setOrdinamento("alfabetico")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              ordinamento === "alfabetico"
-                ? "bg-teal-700 text-white"
-                : "bg-white text-slate-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
-            }`}
-          >
-            Ordine alfabetico
-          </button>
-        </div>
-        {stats.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">
-            Nessun tuttofare registrato.
-          </p>
-        ) : (
-          [...stats]
-            .sort((a, b) => {
-              if (ordinamento === "alfabetico") {
-                return (a.profilo.nome ?? "").localeCompare(b.profilo.nome ?? "");
-              }
-              const recA = recPerTuttofare.get(a.profilo.id)?.length ?? 0;
-              const recB = recPerTuttofare.get(b.profilo.id)?.length ?? 0;
-              return recB - recA;
-            })
-            .map((s) => {
-            const recs = recPerTuttofare.get(s.profilo.id) ?? [];
-            const media = recs.length > 0 ? recs.reduce((a, r) => a + r.voto, 0) / recs.length : 0;
-            const risposte = s.richieste.filter((r) => r.risposta_inviata).length;
-            return (
-              <div
-                key={s.profilo.id}
-                className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-800">
-                      {s.profilo.nome?.trim()?.[0]?.toUpperCase() ?? "?"}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-900">
-                        {s.profilo.nome || "(senza nome)"}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {risposte} risposte · {recs.length} recensioni
-                      </p>
-                    </div>
-                  </div>
-                  {recs.length > 0 && (
-                    <div className="flex items-center gap-2">
-                      <StarRow voto={media} />
-                      <span className="text-sm font-bold text-slate-900">
-                        {media.toFixed(1)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                {recs.length > 0 && (
-                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                    {recs.slice(0, 3).map((r) => (
-                      <div key={r.id} className="text-sm">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-medium text-slate-700">{r.nome_cliente}</span>
-                          <div className="flex items-center gap-3">
-                            <StarRow voto={r.voto} size="h-3 w-3" />
-                            <button
-                              type="button"
-                              onClick={() => onDelete(r)}
-                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
-                              aria-label={`Elimina recensione di ${r.nome_cliente}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Elimina
-                            </button>
-                          </div>
-                        </div>
-                        {r.testo && (
-                          <p className="mt-1 italic text-slate-500">"{r.testo}"</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
     </div>
   );
 }
@@ -734,7 +535,6 @@ function Classifica({ stats }: { stats: TuttofareStats[] }) {
 
 export function AdminDashboard({ onVaiProfilo }: { onVaiProfilo?: () => void }) {
   const [stats, setStats] = useState<TuttofareStats[]>([]);
-  const [recensioni, setRecensioni] = useState<Recensione[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -746,20 +546,16 @@ export function AdminDashboard({ onVaiProfilo }: { onVaiProfilo?: () => void }) 
   const [meseSelezionato, setMeseSelezionato] = useState(meseCorrente);
   const [annoSelezionatoCard, setAnnoSelezionatoCard] = useState(annoCorrente);
   const [tab, setTab] = useState<
-    "richieste" | "clienti" | "andamento" | "classifica" | "recensioni" | "abbonamenti" | "risposta" | "geografia"
+    "richieste" | "clienti" | "andamento" | "classifica" | "abbonamenti" | "risposta" | "geografia"
   >("richieste");
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [profRes, ricRes, recRes] = await Promise.all([
+      const [profRes, ricRes] = await Promise.all([
         supabase.from("profili_tuttofare").select("*").order("nome"),
         supabase
           .from("richieste_contatto")
-          .select("*")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("recensioni")
           .select("*")
           .order("created_at", { ascending: false }),
       ]);
@@ -780,9 +576,6 @@ export function AdminDashboard({ onVaiProfilo }: { onVaiProfilo?: () => void }) 
       });
       mapped.sort((a, b) => b.count - a.count);
       setStats(mapped);
-      if (!recRes.error && recRes.data) {
-        setRecensioni(recRes.data as Recensione[]);
-      }
       setLoading(false);
     })();
     return () => {
@@ -801,23 +594,6 @@ export function AdminDashboard({ onVaiProfilo }: { onVaiProfilo?: () => void }) 
         s.profilo.id === id ? { ...s, profilo: { ...s.profilo, stato: nuovoStato } } : s
       )
     );
-  };
-
-  const eliminaRecensione = async (recensione: Recensione) => {
-    const conferma = window.confirm(
-      `Vuoi eliminare definitivamente la recensione di ${recensione.nome_cliente}?`
-    );
-    if (!conferma) return;
-
-    const { error: deleteError } = await supabase
-      .from("recensioni")
-      .delete()
-      .eq("id", recensione.id);
-    if (deleteError) {
-      window.alert("Non è stato possibile eliminare la recensione. Riprova.");
-      return;
-    }
-    setRecensioni((prev) => prev.filter((r) => r.id !== recensione.id));
   };
 
   const totaleRichieste = stats.reduce((s, x) => s + x.count, 0);
@@ -1031,17 +807,6 @@ export function AdminDashboard({ onVaiProfilo }: { onVaiProfilo?: () => void }) 
           Classifica
         </button>
         <button
-          onClick={() => setTab("recensioni")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
-            tab === "recensioni"
-              ? "border-teal-700 text-teal-700"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          <Star className="h-4 w-4" />
-          Recensioni
-        </button>
-        <button
           onClick={() => setTab("abbonamenti")}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "abbonamenti"
@@ -1248,12 +1013,6 @@ export function AdminDashboard({ onVaiProfilo }: { onVaiProfilo?: () => void }) 
         </div>
       ) : tab === "classifica" ? (
         <Classifica stats={stats} />
-      ) : tab === "recensioni" ? (
-        <RecensioniTab
-          stats={stats}
-          recensioni={recensioni}
-          onDelete={eliminaRecensione}
-        />
       ) : tab === "abbonamenti" ? (
         <AbbonamentiTab stats={stats} onToggle={toggleStato} />
       ) : tab === "risposta" ? (

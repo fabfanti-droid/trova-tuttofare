@@ -29,18 +29,6 @@ export type RichiestaContatto = {
   messaggio: string;
   created_at: string;
   risposta_inviata?: boolean;
-  token_recensione?: string | null;
-};
-
-export type Recensione = {
-  id: string;
-  richiesta_id: string | null;
-  tuttofare_id: string | null;
-  nome_cliente: string;
-  email_cliente: string;
-  voto: number;
-  testo: string | null;
-  created_at: string;
 };
 
 const FOTO_BUCKET = 'foto-tuttofare';

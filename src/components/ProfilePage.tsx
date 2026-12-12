@@ -6,9 +6,8 @@ import {
   Upload,
   ImageIcon,
   RefreshCw,
-  Mail,
   MailCheck,
-  Star,
+  Phone,
   Inbox,
   KeyRound,
   CreditCard,
@@ -25,15 +24,6 @@ import { PhotoCropModal } from "@/components/PhotoCropModal";
 
 const RIATTIVA_URL = "https://fabfanti.systeme.io/31b4ebe8";
 const PORTALE_DISDETTA_URL = "https://fabfanti.systeme.io/it/login";
-
-function isPrivatePreviewOrigin() {
-  const { hostname } = window.location;
-  return (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname.endsWith("webcontainer-api.io")
-  );
-}
 
 function Avatar({
   url,
@@ -68,18 +58,14 @@ function Avatar({
 function RichiestePage({
   richieste,
   richiesteLoading,
-  copyError,
   markingId,
   onBack,
-  onError,
   onMarkResponse,
 }: {
   richieste: RichiestaContatto[];
   richiesteLoading: boolean;
-  copyError: string | null;
   markingId: string | null;
   onBack: () => void;
-  onError: (message: string) => void;
   onMarkResponse: (id: string) => void;
 }) {
   const [filtroMese, setFiltroMese] = useState(0);
@@ -131,11 +117,6 @@ function RichiestePage({
               </p>
             </div>
           </div>
-          {copyError && (
-            <p className="mt-4 rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 ring-1 ring-amber-600/20">
-              {copyError}
-            </p>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -212,12 +193,9 @@ function RichiestePage({
                           Nuova
                         </span>
                       )}
-                      <a
-                        href={`mailto:${r.email_cliente}`}
-                        className={`text-xs text-teal-700 hover:underline ${nonRisposta ? "font-semibold" : ""}`}
-                      >
+                      <span className={`text-xs text-slate-600 ${nonRisposta ? "font-semibold" : ""}`}>
                         {r.email_cliente}
-                      </a>
+                      </span>
                       {r.telefono_cliente && (
                         <span className={`text-xs text-slate-500 ${nonRisposta ? "font-semibold" : ""}`}>
                           · {r.telefono_cliente}
@@ -238,20 +216,18 @@ function RichiestePage({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <a
-                      href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(r.email_cliente)}&su=${encodeURIComponent(`Re: richiesta da ${r.nome_cliente}`)}&body=${encodeURIComponent(r.token_recensione ? `Grazie per avermi contattato. Puoi lasciare una recensione qui: ${window.location.origin}${window.location.pathname}#recensione=${r.token_recensione}` : "")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(event) => {
-                        if (r.token_recensione && isPrivatePreviewOrigin()) {
-                          event.preventDefault();
-                          onError("Apri l'Area Riservata dal sito pubblicato prima di inviare il link recensione. La preview privata non è accessibile ai clienti.");
-                        }
-                      }}
-                      className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-100"
-                    >
-                      <Mail className="h-3 w-3" /> {r.token_recensione ? "Rispondi con link" : "Rispondi"}
-                    </a>
+                    {r.telefono_cliente ? (
+                      <a
+                        href={`tel:${r.telefono_cliente.replace(/\s+/g, "")}`}
+                        className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-100"
+                      >
+                        <Phone className="h-3 w-3" /> Chiama il cliente
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-400">
+                        <Phone className="h-3 w-3" /> Telefono non disponibile
+                      </span>
+                    )}
                     {!nonRisposta ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700">
                         <MailCheck className="h-3 w-3" /> Risposto
@@ -299,7 +275,6 @@ export function ProfilePage({
   const [richieste, setRichieste] = useState<RichiestaContatto[]>([]);
   const [richiesteLoading, setRichiesteLoading] = useState(true);
   const [markingId, setMarkingId] = useState<string | null>(null);
-  const [copyError, setCopyError] = useState<string | null>(null);
   const [nuovaPassword, setNuovaPassword] = useState("");
   const [confermaPassword, setConfermaPassword] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
@@ -368,16 +343,15 @@ export function ProfilePage({
 
   const segnaRisposta = async (id: string) => {
     setMarkingId(id);
-    const token = crypto.randomUUID();
     const { error } = await supabase
       .from("richieste_contatto")
-      .update({ risposta_inviata: true, token_recensione: token })
+      .update({ risposta_inviata: true })
       .eq("id", id);
     setMarkingId(null);
     if (!error) {
       setRichieste((prev) =>
         prev.map((r) =>
-          r.id === id ? { ...r, risposta_inviata: true, token_recensione: token } : r
+          r.id === id ? { ...r, risposta_inviata: true } : r
         )
       );
     }
@@ -513,10 +487,8 @@ export function ProfilePage({
       <RichiestePage
         richieste={richieste}
         richiesteLoading={richiesteLoading}
-        copyError={copyError}
         markingId={markingId}
         onBack={() => setVistaRichieste(false)}
-        onError={setCopyError}
         onMarkResponse={segnaRisposta}
       />
     );

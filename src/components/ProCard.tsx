@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { MapPin, Star } from "lucide-react";
-import { supabase, type ProfiloTuttofare, type Recensione } from "@/lib/supabase";
+import { useState } from "react";
+import { MapPin } from "lucide-react";
+import { type ProfiloTuttofare } from "@/lib/supabase";
 
 const SERVICE_COLORS: Record<string, string> = {
   idraulica: "bg-blue-100 text-blue-800 ring-blue-600/20",
@@ -27,24 +27,6 @@ export function ProCard({
   onApri: (p: ProfiloTuttofare) => void;
 }) {
   const [imgError, setImgError] = useState(false);
-  const [recensioni, setRecensioni] = useState<Recensione[]>([]);
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("recensioni")
-        .select("*")
-        .eq("tuttofare_id", profilo.id)
-        .order("created_at", { ascending: false })
-        .limit(3);
-      if (data) setRecensioni(data as Recensione[]);
-    })();
-  }, [profilo.id]);
-
-  const mediaVoto =
-    recensioni.length > 0
-      ? recensioni.reduce((s, r) => s + r.voto, 0) / recensioni.length
-      : 0;
   const servizi = (profilo.servizi ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -101,33 +83,6 @@ export function ProCard({
           <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">
             {profilo.descrizione}
           </p>
-        )}
-        {recensioni.length > 0 && (
-          <div className="space-y-2 rounded-lg bg-amber-50/60 p-3 ring-1 ring-amber-100">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-0.5">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Star
-                    key={n}
-                    className={`h-3.5 w-3.5 ${
-                      n <= Math.round(mediaVoto)
-                        ? "fill-amber-400 text-amber-400"
-                        : "fill-slate-200 text-slate-200"
-                    }`}
-                  />
-                ))}
-              </div>
-              <span className="text-xs font-semibold text-slate-700">
-                {mediaVoto.toFixed(1)}
-              </span>
-              <span className="text-xs text-slate-400">({recensioni.length} recensioni)</span>
-            </div>
-            {recensioni[0]?.testo && (
-              <p className="line-clamp-2 text-xs italic text-slate-500">
-                "{recensioni[0].testo}"
-              </p>
-            )}
-          </div>
         )}
         <div className="mt-auto pt-3 text-center">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-700">
